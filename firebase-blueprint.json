@@ -1,0 +1,335 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User account, points, real BRL wallet, game rounds, and security settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "points": { "type": "integer" },
+        "walletBalanceCents": { "type": "integer" },
+        "videosWatchedToday": { "type": "integer" },
+        "lastWatchDate": { "type": "string" },
+        "rouletteSpins": { "type": "integer" },
+        "aviatorRounds": { "type": "integer" },
+        "treasureRounds": { "type": "integer" },
+        "arcadeRounds": { "type": "integer" },
+        "lastFreeSpinEpochMs": { "type": "integer" },
+        "lastFreeAviatorEpochMs": { "type": "integer" },
+        "lastFreeTreasureEpochMs": { "type": "integer" },
+        "lastFreeArcadeEpochMs": { "type": "integer" },
+        "inviteCode": { "type": "string" },
+        "invitedByCode": { "type": "string" },
+        "networkFingerprint": { "type": "string" },
+        "deviceInstallId": { "type": "string" },
+        "blocked": { "type": "boolean" },
+        "deleted": { "type": "boolean" },
+        "online": { "type": "boolean" },
+        "appliedConfigVersion": { "type": "integer" },
+        "twoFactorEnabled": { "type": "boolean" },
+        "biometricEnabled": { "type": "boolean" },
+        "languageCode": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "points", "walletBalanceCents", "blocked", "deleted", "online", "createdAt", "updatedAt"]
+    },
+    "WalletTransaction": {
+      "title": "WalletTransaction",
+      "description": "Immutable financial and points ledger entry for a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "type": { "type": "string" },
+        "title": { "type": "string" },
+        "pointsDelta": { "type": "integer" },
+        "amountCentsDelta": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "type", "title", "pointsDelta", "amountCentsDelta", "createdAt"]
+    },
+    "InviteCode": {
+      "title": "InviteCode",
+      "description": "Invite code record with network and device fingerprint for anti-fraud validation.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "code": { "type": "string" },
+        "networkFingerprint": { "type": "string" },
+        "deviceInstallId": { "type": "string" },
+        "usesCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "code", "networkFingerprint", "deviceInstallId", "usesCount", "createdAt", "updatedAt"]
+    },
+    "WithdrawalRequest": {
+      "title": "WithdrawalRequest",
+      "description": "PIX withdrawal request managed by Admin.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "pixKey": { "type": "string" },
+        "pixKeyType": { "type": "string" },
+        "amountCents": { "type": "integer" },
+        "status": { "type": "string", "enum": ["PENDENTE", "EM_ANALISE", "APROVADO", "REJEITADO"] },
+        "adminNote": { "type": "string" },
+        "estimatedDays": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "pixKey", "pixKeyType", "amountCents", "status", "estimatedDays", "createdAt", "updatedAt"]
+    },
+    "StoreOrder": {
+      "title": "StoreOrder",
+      "description": "Game rounds purchase order paid via PIX and verified by AI/Admin.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "gameId": { "type": "string" },
+        "gameName": { "type": "string" },
+        "packageTitle": { "type": "string" },
+        "roundsCount": { "type": "integer" },
+        "priceCents": { "type": "integer" },
+        "pixKey": { "type": "string" },
+        "receiptSummary": { "type": "string" },
+        "aiVerified": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["AGUARDANDO_PAGAMENTO", "EM_ANALISE", "APROVADO", "REJEITADO"] },
+        "delivered": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "gameId", "gameName", "packageTitle", "roundsCount", "priceCents", "pixKey", "aiVerified", "status", "delivered", "createdAt", "updatedAt"]
+    },
+    "VideoItem": {
+      "title": "VideoItem",
+      "description": "Drama, movie, series, or partner video managed by Admin CMS.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "platform": { "type": "string" },
+        "videoUrl": { "type": "string" },
+        "thumbnailUrl": { "type": "string" },
+        "durationSeconds": { "type": "integer" },
+        "episodeNumber": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "featured": { "type": "boolean" },
+        "rewardMinPoints": { "type": "integer" },
+        "rewardMaxPoints": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "platform", "durationSeconds", "active", "featured", "rewardMinPoints", "rewardMaxPoints", "createdAt", "updatedAt"]
+    },
+    "GameConfig": {
+      "title": "GameConfig",
+      "description": "Game catalog item with per-game round packages, pricing, and win rate settings.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "freeRoundsPerDay": { "type": "integer" },
+        "roundPriceCents": { "type": "integer" },
+        "roundsPerPackage": { "type": "integer" },
+        "maxWinReais": { "type": "number" },
+        "winRatePercent": { "type": "integer" },
+        "maxMultiplier": { "type": "number" },
+        "minBetCents": { "type": "integer" },
+        "maxBetCents": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "category", "freeRoundsPerDay", "roundPriceCents", "roundsPerPackage", "maxWinReais", "winRatePercent", "active", "sortOrder", "updatedAt"]
+    },
+    "RouletteSegment": {
+      "title": "RouletteSegment",
+      "description": "Admin-configurable roulette wheel segment.",
+      "type": "object",
+      "properties": {
+        "label": { "type": "string" },
+        "rewardType": { "type": "string", "enum": ["POINTS", "REAIS", "RETRY", "EMPTY"] },
+        "rewardValue": { "type": "number" },
+        "weight": { "type": "integer" },
+        "colorHex": { "type": "string" },
+        "sortOrder": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["label", "rewardType", "rewardValue", "weight", "colorHex", "sortOrder", "updatedAt"]
+    },
+    "Raffle": {
+      "title": "Raffle",
+      "description": "Live raffle configured by Admin.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "prizeDescription": { "type": "string" },
+        "prizeType": { "type": "string" },
+        "prizeValue": { "type": "number" },
+        "drawDateLabel": { "type": "string" },
+        "active": { "type": "boolean" },
+        "liveNow": { "type": "boolean" },
+        "winnerName": { "type": "string" },
+        "winnerUserId": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "prizeDescription", "prizeType", "prizeValue", "drawDateLabel", "active", "liveNow", "updatedAt"]
+    },
+    "RaffleEntry": {
+      "title": "RaffleEntry",
+      "description": "User entry in a live raffle.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "participantName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "participantName", "createdAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Human support ticket with queue and satisfaction rating.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "subject": { "type": "string" },
+        "status": { "type": "string", "enum": ["ABERTO", "EM_ATENDIMENTO", "ENCERRADO"] },
+        "queuePosition": { "type": "integer" },
+        "rating": { "type": "integer" },
+        "ratingComment": { "type": "string" },
+        "rated": { "type": "boolean" },
+        "lastMessagePreview": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "subject", "status", "queuePosition", "rating", "rated", "createdAt", "updatedAt"]
+    },
+    "SupportMessage": {
+      "title": "SupportMessage",
+      "description": "Message inside a support ticket.",
+      "type": "object",
+      "properties": {
+        "ticketId": { "type": "string" },
+        "userId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderRole": { "type": "string", "enum": ["USER", "ADMIN", "SYSTEM"] },
+        "senderName": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ticketId", "userId", "senderId", "senderRole", "senderName", "text", "createdAt"]
+    },
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Global CMS interface, colors, spinning ball, seasonal animations, updates, and maintenance settings.",
+      "type": "object",
+      "properties": {
+        "publishedVersion": { "type": "integer" },
+        "draftPrimaryColorHex": { "type": "string" },
+        "publishedPrimaryColorHex": { "type": "string" },
+        "draftAccentColorHex": { "type": "string" },
+        "publishedAccentColorHex": { "type": "string" },
+        "draftBallStyle": { "type": "string" },
+        "publishedBallStyle": { "type": "string" },
+        "draftSeasonalTheme": { "type": "string" },
+        "publishedSeasonalTheme": { "type": "string" },
+        "updateTitle": { "type": "string" },
+        "updateNotes": { "type": "string" },
+        "maintenanceEnabled": { "type": "boolean" },
+        "maintenanceMessage": { "type": "string" },
+        "maintenanceReturnTime": { "type": "string" },
+        "supportOnline": { "type": "boolean" },
+        "supportHoursLabel": { "type": "string" },
+        "pixReceiverKey": { "type": "string" },
+        "pixReceiverName": { "type": "string" },
+        "minWithdrawReais": { "type": "number" },
+        "dailyRouletteLimit": { "type": "integer" },
+        "qrScanActive": { "type": "boolean" },
+        "qrScanRewardType": { "type": "string" },
+        "qrScanRewardAmount": { "type": "number" },
+        "qrScanCode": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["publishedVersion", "publishedPrimaryColorHex", "publishedAccentColorHex", "publishedBallStyle", "publishedSeasonalTheme", "maintenanceEnabled", "supportOnline", "pixReceiverKey", "minWithdrawReais", "dailyRouletteLimit", "updatedAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "Broadcast or user-targeted notification.",
+      "type": "object",
+      "properties": {
+        "targetUserId": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "category": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["targetUserId", "title", "body", "category", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles and real-time wallet/points/game balances."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/WalletTransaction" },
+      "description": "User wallet and points history."
+    },
+    "/invite_codes/{code}": {
+      "schema": { "$ref": "#/entities/InviteCode" },
+      "description": "Referral invite codes and anti-fraud network/device markers."
+    },
+    "/withdrawals/{withdrawalId}": {
+      "schema": { "$ref": "#/entities/WithdrawalRequest" },
+      "description": "PIX withdrawal requests."
+    },
+    "/store_orders/{orderId}": {
+      "schema": { "$ref": "#/entities/StoreOrder" },
+      "description": "PIX round purchase orders."
+    },
+    "/videos/{videoId}": {
+      "schema": { "$ref": "#/entities/VideoItem" },
+      "description": "Catalog of dramas, movies, series, and video ads."
+    },
+    "/games/{gameId}": {
+      "schema": { "$ref": "#/entities/GameConfig" },
+      "description": "Catalog of reward games and package pricing."
+    },
+    "/roulette_segments/{segmentId}": {
+      "schema": { "$ref": "#/entities/RouletteSegment" },
+      "description": "Admin-editable roulette wheel segments."
+    },
+    "/raffles/{raffleId}": {
+      "schema": { "$ref": "#/entities/Raffle" },
+      "description": "Live raffles."
+    },
+    "/raffles/{raffleId}/entries/{entryId}": {
+      "schema": { "$ref": "#/entities/RaffleEntry" },
+      "description": "Participants in a raffle."
+    },
+    "/support_tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Human support tickets."
+    },
+    "/support_tickets/{ticketId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/SupportMessage" },
+      "description": "Messages inside a support ticket."
+    },
+    "/app_config/{configId}": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "Global CMS interface, themes, updates, and maintenance settings."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "User and broadcast notifications."
+    }
+  }
+}

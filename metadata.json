@@ -1,0 +1,6 @@
+{
+  "name": "Drama Pix",
+  "description": "Assista a dramas, filmes e séries, jogue roleta, Aviator e caça ao tesouro, acumule pontos em tempo real e solicite saques via PIX.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

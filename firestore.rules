@@ -1,0 +1,451 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        ('email_verified' in request.auth.token &&
+         request.auth.token.email_verified == true &&
+         'email' in request.auth.token &&
+         request.auth.token.email == 'jonathangermano234@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidTs(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+        (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+        data.points is int && data.points >= 0 &&
+        data.walletBalanceCents is int && data.walletBalanceCents >= 0 &&
+        (!('videosWatchedToday' in data) || (data.videosWatchedToday is int && data.videosWatchedToday >= 0)) &&
+        (!('lastWatchDate' in data) || (data.lastWatchDate is string && data.lastWatchDate.size() <= 20)) &&
+        (!('rouletteSpins' in data) || (data.rouletteSpins is int && data.rouletteSpins >= 0)) &&
+        (!('aviatorRounds' in data) || (data.aviatorRounds is int && data.aviatorRounds >= 0)) &&
+        (!('treasureRounds' in data) || (data.treasureRounds is int && data.treasureRounds >= 0)) &&
+        (!('arcadeRounds' in data) || (data.arcadeRounds is int && data.arcadeRounds >= 0)) &&
+        (!('lastFreeSpinEpochMs' in data) || (data.lastFreeSpinEpochMs is int && data.lastFreeSpinEpochMs >= 0)) &&
+        (!('lastFreeAviatorEpochMs' in data) || (data.lastFreeAviatorEpochMs is int && data.lastFreeAviatorEpochMs >= 0)) &&
+        (!('lastFreeTreasureEpochMs' in data) || (data.lastFreeTreasureEpochMs is int && data.lastFreeTreasureEpochMs >= 0)) &&
+        (!('lastFreeArcadeEpochMs' in data) || (data.lastFreeArcadeEpochMs is int && data.lastFreeArcadeEpochMs >= 0)) &&
+        (!('inviteCode' in data) || (data.inviteCode is string && data.inviteCode.size() <= 32)) &&
+        (!('invitedByCode' in data) || (data.invitedByCode is string && data.invitedByCode.size() <= 32)) &&
+        (!('networkFingerprint' in data) || (data.networkFingerprint is string && data.networkFingerprint.size() <= 128)) &&
+        (!('deviceInstallId' in data) || (data.deviceInstallId is string && data.deviceInstallId.size() <= 128)) &&
+        data.blocked is bool &&
+        data.deleted is bool &&
+        data.online is bool &&
+        (!('appliedConfigVersion' in data) || (data.appliedConfigVersion is int && data.appliedConfigVersion >= 0)) &&
+        (!('twoFactorEnabled' in data) || data.twoFactorEnabled is bool) &&
+        (!('biometricEnabled' in data) || data.biometricEnabled is bool) &&
+        (!('languageCode' in data) || (data.languageCode is string && data.languageCode.size() <= 10));
+    }
+
+    function isValidTransaction(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.type is string && data.type.size() >= 1 && data.type.size() <= 40 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.pointsDelta is int &&
+        data.amountCentsDelta is int;
+    }
+
+    function isValidInviteCode(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.code is string && data.code.size() >= 3 && data.code.size() <= 32 &&
+        data.networkFingerprint is string && data.networkFingerprint.size() <= 128 &&
+        data.deviceInstallId is string && data.deviceInstallId.size() <= 128 &&
+        data.usesCount is int && data.usesCount >= 0;
+    }
+
+    function isValidWithdrawal(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 80 &&
+        data.pixKey is string && data.pixKey.size() >= 3 && data.pixKey.size() <= 140 &&
+        data.pixKeyType is string && data.pixKeyType in ['CPF', 'EMAIL', 'TELEFONE', 'ALEATORIA'] &&
+        data.amountCents is int && data.amountCents >= 10 &&
+        data.status is string && data.status in ['PENDENTE', 'EM_ANALISE', 'APROVADO', 'REJEITADO'] &&
+        (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 300)) &&
+        data.estimatedDays is int && data.estimatedDays >= 1 && data.estimatedDays <= 30;
+    }
+
+    function isValidStoreOrder(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 80 &&
+        data.gameId is string && data.gameId.size() >= 1 && data.gameId.size() <= 64 &&
+        data.gameName is string && data.gameName.size() >= 1 && data.gameName.size() <= 80 &&
+        data.packageTitle is string && data.packageTitle.size() >= 1 && data.packageTitle.size() <= 100 &&
+        data.roundsCount is int && data.roundsCount >= 1 && data.roundsCount <= 1000 &&
+        data.priceCents is int && data.priceCents >= 10 &&
+        data.pixKey is string && data.pixKey.size() >= 3 && data.pixKey.size() <= 140 &&
+        (!('receiptSummary' in data) || (data.receiptSummary is string && data.receiptSummary.size() <= 500)) &&
+        data.aiVerified is bool &&
+        data.status is string && data.status in ['AGUARDANDO_PAGAMENTO', 'EM_ANALISE', 'APROVADO', 'REJEITADO'] &&
+        data.delivered is bool;
+    }
+
+    function isValidVideo(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+        data.platform is string && data.platform.size() >= 1 && data.platform.size() <= 40 &&
+        (!('videoUrl' in data) || (data.videoUrl is string && data.videoUrl.size() <= 1000)) &&
+        (!('thumbnailUrl' in data) || (data.thumbnailUrl is string && data.thumbnailUrl.size() <= 1000)) &&
+        data.durationSeconds is int && data.durationSeconds >= 5 &&
+        (!('episodeNumber' in data) || (data.episodeNumber is int && data.episodeNumber >= 0)) &&
+        data.active is bool &&
+        data.featured is bool &&
+        data.rewardMinPoints is int && data.rewardMinPoints >= 1 &&
+        data.rewardMaxPoints is int && data.rewardMaxPoints >= data.rewardMinPoints && data.rewardMaxPoints <= 500;
+    }
+
+    function isValidGame(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 300)) &&
+        data.freeRoundsPerDay is int && data.freeRoundsPerDay >= 0 && data.freeRoundsPerDay <= 20 &&
+        data.roundPriceCents is int && data.roundPriceCents >= 10 &&
+        data.roundsPerPackage is int && data.roundsPerPackage >= 1 && data.roundsPerPackage <= 500 &&
+        data.maxWinReais is number && data.maxWinReais >= 0 &&
+        data.winRatePercent is int && data.winRatePercent >= 0 && data.winRatePercent <= 100 &&
+        (!('maxMultiplier' in data) || (data.maxMultiplier is number && data.maxMultiplier >= 1.1)) &&
+        (!('minBetCents' in data) || (data.minBetCents is int && data.minBetCents >= 10)) &&
+        (!('maxBetCents' in data) || (data.maxBetCents is int && data.maxBetCents >= 10)) &&
+        data.active is bool &&
+        data.sortOrder is int;
+    }
+
+    function isValidRouletteSegment(data) {
+      return data.label is string && data.label.size() >= 1 && data.label.size() <= 100 &&
+        data.rewardType is string && data.rewardType in ['POINTS', 'REAIS', 'RETRY', 'EMPTY'] &&
+        data.rewardValue is number && data.rewardValue >= 0 &&
+        data.weight is int && data.weight >= 1 && data.weight <= 1000 &&
+        data.colorHex is string && data.colorHex.size() >= 4 && data.colorHex.size() <= 12 &&
+        data.sortOrder is int;
+    }
+
+    function isValidRaffle(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.prizeDescription is string && data.prizeDescription.size() >= 1 && data.prizeDescription.size() <= 200 &&
+        data.prizeType is string && data.prizeType in ['REAIS', 'POINTS'] &&
+        data.prizeValue is number && data.prizeValue >= 0 &&
+        data.drawDateLabel is string && data.drawDateLabel.size() >= 1 && data.drawDateLabel.size() <= 60 &&
+        data.active is bool &&
+        data.liveNow is bool &&
+        (!('winnerName' in data) || (data.winnerName is string && data.winnerName.size() <= 80)) &&
+        (!('winnerUserId' in data) || (data.winnerUserId is string && data.winnerUserId.size() <= 128));
+    }
+
+    function isValidRaffleEntry(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.participantName is string && data.participantName.size() >= 1 && data.participantName.size() <= 80;
+    }
+
+    function isValidTicket(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 80 &&
+        data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 120 &&
+        data.status is string && data.status in ['ABERTO', 'EM_ATENDIMENTO', 'ENCERRADO'] &&
+        data.queuePosition is int && data.queuePosition >= 0 &&
+        data.rating is int && data.rating >= 0 && data.rating <= 5 &&
+        (!('ratingComment' in data) || (data.ratingComment is string && data.ratingComment.size() <= 300)) &&
+        data.rated is bool &&
+        (!('lastMessagePreview' in data) || (data.lastMessagePreview is string && data.lastMessagePreview.size() <= 200));
+    }
+
+    function isValidTicketMessage(data) {
+      return data.ticketId is string && data.ticketId.size() >= 1 && data.ticketId.size() <= 128 &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
+        data.senderRole is string && data.senderRole in ['USER', 'ADMIN', 'SYSTEM'] &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80 &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 2000;
+    }
+
+    function isValidAppConfig(data) {
+      return data.publishedVersion is int && data.publishedVersion >= 1 &&
+        (!('draftPrimaryColorHex' in data) || (data.draftPrimaryColorHex is string && data.draftPrimaryColorHex.size() <= 12)) &&
+        data.publishedPrimaryColorHex is string && data.publishedPrimaryColorHex.size() <= 12 &&
+        (!('draftAccentColorHex' in data) || (data.draftAccentColorHex is string && data.draftAccentColorHex.size() <= 12)) &&
+        data.publishedAccentColorHex is string && data.publishedAccentColorHex.size() <= 12 &&
+        (!('draftBallStyle' in data) || (data.draftBallStyle is string && data.draftBallStyle.size() <= 40)) &&
+        data.publishedBallStyle is string && data.publishedBallStyle.size() <= 40 &&
+        (!('draftSeasonalTheme' in data) || (data.draftSeasonalTheme is string && data.draftSeasonalTheme.size() <= 40)) &&
+        data.publishedSeasonalTheme is string && data.publishedSeasonalTheme.size() <= 40 &&
+        (!('updateTitle' in data) || (data.updateTitle is string && data.updateTitle.size() <= 120)) &&
+        (!('updateNotes' in data) || (data.updateNotes is string && data.updateNotes.size() <= 500)) &&
+        data.maintenanceEnabled is bool &&
+        (!('maintenanceMessage' in data) || (data.maintenanceMessage is string && data.maintenanceMessage.size() <= 300)) &&
+        (!('maintenanceReturnTime' in data) || (data.maintenanceReturnTime is string && data.maintenanceReturnTime.size() <= 60)) &&
+        data.supportOnline is bool &&
+        (!('supportHoursLabel' in data) || (data.supportHoursLabel is string && data.supportHoursLabel.size() <= 100)) &&
+        data.pixReceiverKey is string && data.pixReceiverKey.size() <= 140 &&
+        (!('pixReceiverName' in data) || (data.pixReceiverName is string && data.pixReceiverName.size() <= 80)) &&
+        data.minWithdrawReais is number && data.minWithdrawReais >= 0.01 &&
+        data.dailyRouletteLimit is int && data.dailyRouletteLimit >= 1 &&
+        (!('qrScanActive' in data) || data.qrScanActive is bool) &&
+        (!('qrScanRewardType' in data) || (data.qrScanRewardType is string && data.qrScanRewardType in ['POINTS', 'REAIS'])) &&
+        (!('qrScanRewardAmount' in data) || (data.qrScanRewardAmount is number && data.qrScanRewardAmount >= 0)) &&
+        (!('qrScanCode' in data) || (data.qrScanCode is string && data.qrScanCode.size() <= 120));
+    }
+
+    function isValidNotification(data) {
+      return data.targetUserId is string && data.targetUserId.size() >= 1 && data.targetUserId.size() <= 128 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.body is string && data.body.size() >= 1 && data.body.size() <= 400 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 40;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && request.auth.uid == adminId;
+      allow list, write: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().blocked == false &&
+        incoming().deleted == false &&
+        incoming().points == 0 &&
+        incoming().walletBalanceCents == 0 &&
+        incoming().keys().hasAll(['userId', 'displayName', 'points', 'walletBalanceCents', 'blocked', 'deleted', 'online', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'email', 'photoUrl', 'points', 'walletBalanceCents', 'videosWatchedToday', 'lastWatchDate', 'rouletteSpins', 'aviatorRounds', 'treasureRounds', 'arcadeRounds', 'lastFreeSpinEpochMs', 'lastFreeAviatorEpochMs', 'lastFreeTreasureEpochMs', 'lastFreeArcadeEpochMs', 'inviteCode', 'invitedByCode', 'networkFingerprint', 'deviceInstallId', 'blocked', 'deleted', 'online', 'appliedConfigVersion', 'twoFactorEnabled', 'biometricEnabled', 'languageCode', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming()) &&
+        isValidTs(incoming().createdAt) &&
+        isValidTs(incoming().updatedAt);
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTs(incoming().updatedAt) &&
+        (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            existing().blocked == false &&
+            existing().deleted == false &&
+            incoming().blocked == existing().blocked &&
+            incoming().deleted == existing().deleted &&
+            incoming().points <= existing().points + 5000 &&
+            incoming().walletBalanceCents <= existing().walletBalanceCents + 50000 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoUrl', 'points', 'walletBalanceCents', 'videosWatchedToday', 'lastWatchDate', 'rouletteSpins', 'aviatorRounds', 'treasureRounds', 'arcadeRounds', 'lastFreeSpinEpochMs', 'lastFreeAviatorEpochMs', 'lastFreeTreasureEpochMs', 'lastFreeArcadeEpochMs', 'invitedByCode', 'networkFingerprint', 'deviceInstallId', 'online', 'appliedConfigVersion', 'twoFactorEnabled', 'biometricEnabled', 'languageCode', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+
+      match /transactions/{txId} {
+        allow get: if isValidId(userId) && isValidId(txId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+        allow create: if isValidId(userId) && isValidId(txId) && (isOwner(userId) || isAdmin()) &&
+          incoming().userId == userId &&
+          isValidTransaction(incoming()) &&
+          isValidTs(incoming().createdAt);
+        allow update, delete: if false;
+      }
+    }
+
+    match /invite_codes/{code} {
+      allow get: if isSignedIn() && isValidId(code);
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isValidId(code) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().code == code &&
+        isValidInviteCode(incoming()) &&
+        isValidTs(incoming().createdAt) &&
+        isValidTs(incoming().updatedAt);
+      allow update: if isSignedIn() && isValidId(code) &&
+        isValidInviteCode(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().code == existing().code &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTs(incoming().updatedAt) &&
+        (
+          isAdmin() ||
+          (
+            incoming().usesCount == existing().usesCount + 1 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['usesCount', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(code);
+    }
+
+    match /withdrawals/{withdrawalId} {
+      allow get: if isSignedIn() && isValidId(withdrawalId) && (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(withdrawalId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'PENDENTE' &&
+        isValidWithdrawal(incoming()) &&
+        isValidTs(incoming().createdAt) &&
+        isValidTs(incoming().updatedAt);
+      allow update: if isAdmin() && isValidId(withdrawalId) &&
+        isValidWithdrawal(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTs(incoming().updatedAt);
+      allow delete: if isAdmin() && isValidId(withdrawalId);
+    }
+
+    match /store_orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(orderId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status in ['AGUARDANDO_PAGAMENTO', 'EM_ANALISE'] &&
+        incoming().delivered == false &&
+        isValidStoreOrder(incoming()) &&
+        isValidTs(incoming().createdAt) &&
+        isValidTs(incoming().updatedAt);
+      allow update: if isSignedIn() && isValidId(orderId) &&
+        isValidStoreOrder(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTs(incoming().updatedAt) &&
+        (
+          isAdmin() ||
+          (
+            existing().userId == request.auth.uid &&
+            existing().status == 'APROVADO' &&
+            existing().delivered == false &&
+            incoming().delivered == true &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['delivered', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    match /videos/{videoId} {
+      allow get: if isSignedIn() && isValidId(videoId);
+      allow list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(videoId) && isValidVideo(incoming()) && isValidTs(incoming().createdAt) && isValidTs(incoming().updatedAt);
+      allow update: if isAdmin() && isValidId(videoId) && isValidVideo(incoming()) && incoming().createdAt == existing().createdAt && isValidTs(incoming().updatedAt);
+      allow delete: if isAdmin() && isValidId(videoId);
+    }
+
+    match /games/{gameId} {
+      allow get: if isSignedIn() && isValidId(gameId);
+      allow list: if isSignedIn();
+      allow create, update: if isAdmin() && isValidId(gameId) && isValidGame(incoming()) && isValidTs(incoming().updatedAt);
+      allow delete: if isAdmin() && isValidId(gameId);
+    }
+
+    match /roulette_segments/{segmentId} {
+      allow get: if isSignedIn() && isValidId(segmentId);
+      allow list: if isSignedIn();
+      allow create, update: if isAdmin() && isValidId(segmentId) && isValidRouletteSegment(incoming()) && isValidTs(incoming().updatedAt);
+      allow delete: if isAdmin() && isValidId(segmentId);
+    }
+
+    match /raffles/{raffleId} {
+      allow get: if isSignedIn() && isValidId(raffleId);
+      allow list: if isSignedIn();
+      allow create, update: if isAdmin() && isValidId(raffleId) && isValidRaffle(incoming()) && isValidTs(incoming().updatedAt);
+      allow delete: if isAdmin() && isValidId(raffleId);
+
+      match /entries/{entryId} {
+        allow get: if isSignedIn() && isValidId(raffleId) && isValidId(entryId);
+        allow list: if isSignedIn();
+        allow create: if isSignedIn() && isValidId(raffleId) && isValidId(entryId) &&
+          entryId == request.auth.uid &&
+          incoming().userId == request.auth.uid &&
+          exists(/databases/$(database)/documents/raffles/$(raffleId)) &&
+          isValidRaffleEntry(incoming()) &&
+          isValidTs(incoming().createdAt);
+        allow update: if false;
+        allow delete: if isAdmin() && isValidId(raffleId) && isValidId(entryId);
+      }
+    }
+
+    match /support_tickets/{ticketId} {
+      allow get: if isSignedIn() && isValidId(ticketId) && (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(ticketId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'ABERTO' &&
+        incoming().rated == false &&
+        isValidTicket(incoming()) &&
+        isValidTs(incoming().createdAt) &&
+        isValidTs(incoming().updatedAt);
+      allow update: if isSignedIn() && isValidId(ticketId) &&
+        isValidTicket(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTs(incoming().updatedAt) &&
+        (
+          isAdmin() ||
+          (
+            existing().userId == request.auth.uid &&
+            (
+              (existing().status != 'ENCERRADO' && incoming().status == existing().status && incoming().diff(existing()).affectedKeys().hasOnly(['lastMessagePreview', 'updatedAt'])) ||
+              (existing().status == 'ENCERRADO' && existing().rated == false && incoming().rated == true && incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'ratingComment', 'rated', 'updatedAt']))
+            )
+          )
+        );
+      allow delete: if isAdmin() && isValidId(ticketId);
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(ticketId) && isValidId(messageId) && (resource.data.userId == request.auth.uid || isAdmin());
+        allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+        allow create: if isSignedIn() && isValidId(ticketId) && isValidId(messageId) &&
+          exists(/databases/$(database)/documents/support_tickets/$(ticketId)) &&
+          isValidTicketMessage(incoming()) &&
+          isValidTs(incoming().createdAt) &&
+          (
+            isAdmin() ||
+            (
+              incoming().userId == request.auth.uid &&
+              incoming().senderId == request.auth.uid &&
+              incoming().senderRole == 'USER' &&
+              get(/databases/$(database)/documents/support_tickets/$(ticketId)).data.userId == request.auth.uid
+            )
+          );
+        allow update, delete: if false;
+      }
+    }
+
+    match /app_config/{configId} {
+      allow get: if isSignedIn() && isValidId(configId);
+      allow list: if isSignedIn();
+      allow create, update: if isAdmin() && isValidId(configId) && isValidAppConfig(incoming()) && isValidTs(incoming().updatedAt);
+      allow delete: if isAdmin() && isValidId(configId);
+    }
+
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn() && isValidId(notificationId) && (isAdmin() || resource.data.targetUserId == request.auth.uid || resource.data.targetUserId == 'ALL');
+      allow list: if isAdmin() || (isSignedIn() && (resource.data.targetUserId == request.auth.uid || resource.data.targetUserId == 'ALL'));
+      allow create: if isAdmin() && isValidId(notificationId) && isValidNotification(incoming()) && isValidTs(incoming().createdAt);
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(notificationId);
+    }
+  }
+}

@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Drama Pix</string>
+    <string name="app_tagline">Assista, Jogue e Ganhe Reais</string>
+    <string name="nav_feed">Vídeos</string>
+    <string name="nav_games">Jogue</string>
+    <string name="nav_store">Loja</string>
+    <string name="nav_wallet">Carteira</string>
+    <string name="nav_more">Mais</string>
+    <string name="sign_in_google">Entrar com Google</string>
+    <string name="video_syncing_notice">Este episódio ainda está sendo sincronizado no catálogo do servidor. Aguarde a ativação pelo administrador.</string>
+    <string name="withdrawal_eta_notice">Cairá em até 7 dias úteis</string>
+</resources>
